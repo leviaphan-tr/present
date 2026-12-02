@@ -815,8 +815,13 @@
             }
         }
 
-        // Старт при завантаженні сторінки
-        window.addEventListener('DOMContentLoaded', initApp);
+    <!-- ... existing code ... -->
+        // Старт при завантаженні сторінки (з перевіркою, якщо DOM вже завантажено)
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
     </script>
 </body>
 </html>
