@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-
+    
     <style>
         /* Базові стилі та шрифти */
         body {
@@ -84,6 +84,7 @@
         .puzzle-last-piece {
             animation: fadeInLastPiece 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
+
         @keyframes fadeInLastPiece {
             0% { opacity: 0; transform: scale(0.8); }
             100% { opacity: 1; transform: scale(1); }
@@ -271,7 +272,7 @@
 
     <!-- Головна картка квесту -->
     <main class="glass-card w-full max-w-md rounded-3xl p-6 sm:p-8 relative z-10 transition-all duration-500">
-
+        
         <!-- ЕКРАН 1: П'ЯТНАШКИ 3x3 -->
         <section id="puzzle-screen" class="text-center space-y-5">
             <div class="space-y-1.5">
@@ -430,7 +431,7 @@
             finalPhoto: "photo_2026-10-25_03-37-28.jpg",
             photoCaption: "До місяця і назад🌙❤️",
             finalTitle: "Я тебе люблю душею, тілом та серцем",
-            finalMessage: "«Я люблю тебе» звучить так банально,
+            finalMessage: `«Я люблю тебе» звучить так банально,
 Так коротко, мило і сухо водночас.
 Хоч 1000 слів ти додай та не зможеш,
 Заповнити сутність кохання за раз.
@@ -446,7 +447,7 @@
 Я люблю твою душу. Люблю твоє тіло.
 Люблю твоє серце-чашу добра.
 Тож памʼятай, які б бурі не дули.
-Я кохав, кохаю і буду кохать",
+Я кохав, кохаю і буду кохать`,
             finalButtonText: "Цьом-цьом-цьом! 💖",
             finalButtonClickedText: "Дурак!Дурак!Дурак! 🥰✨"
         };
@@ -514,10 +515,16 @@
         // ЛОГІКА П'ЯТНАШОК 3x3
         // =========================================================================
         function initPuzzle() {
-            // Перевіряємо чи завантажується фото для пазла; якщо ні — підставляємо запасне
+            // Перевіряємо чи завантажується фото для пазла та підлаштовуємо реальні пропорції
             const imgProbe = new Image();
+            imgProbe.onload = () => {
+                if (imgProbe.naturalWidth && imgProbe.naturalHeight) {
+                    puzzleBoardEl.style.aspectRatio = `${imgProbe.naturalWidth} / ${imgProbe.naturalHeight}`;
+                }
+            };
             imgProbe.onerror = () => {
-                VALENTINE_CONFIG.puzzlePhoto = "https://placehold.co/600x600/ffe4e6/e11d48?text=Наше+Фото+❤️";
+                VALENTINE_CONFIG.puzzlePhoto = "https://placehold.co/800x533/ffe4e6/e11d48?text=Наше+Фото+❤️";
+                puzzleBoardEl.style.aspectRatio = "800 / 533";
                 renderPuzzleBoard();
             };
             imgProbe.src = VALENTINE_CONFIG.puzzlePhoto;
@@ -540,7 +547,7 @@
                 const emptyIdx = puzzleState.indexOf(8);
                 const neighbors = getAdjacentIndices(emptyIdx).filter(idx => idx !== lastEmptyIdx);
                 const randomNeighbor = neighbors[Math.floor(Math.random() * neighbors.length)];
-
+                
                 [puzzleState[emptyIdx], puzzleState[randomNeighbor]] = [puzzleState[randomNeighbor], puzzleState[emptyIdx]];
                 lastEmptyIdx = emptyIdx;
             }
@@ -576,7 +583,9 @@
                 if (!isEmptySlot) {
                     const origRow = Math.floor(pieceValue / 3);
                     const origCol = pieceValue % 3;
-                    tile.style.backgroundImage = `url("${VALENTINE_CONFIG.puzzlePhoto}")`;
+                    // Безпечне екранування посилання на фото
+                    const safeUrl = encodeURI(VALENTINE_CONFIG.puzzlePhoto).replace(/"/g, '%22');
+                    tile.style.backgroundImage = `url("${safeUrl}")`;
                     tile.style.backgroundPosition = `${origCol * 50}% ${origRow * 50}%`;
 
                     if (pieceValue === 8 && justSolved) {
@@ -698,10 +707,10 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'w-full text-left p-4 rounded-2xl bg-white/90 hover:bg-rose-50 border-2 border-rose-100 hover:border-rose-300 text-rose-950 font-medium text-sm sm:text-base shadow-sm transition-all duration-200 cursor-pointer flex items-center justify-between group';
-
+                
                 const textSpan = document.createElement('span');
                 textSpan.textContent = optionText;
-
+                
                 const iconSpan = document.createElement('span');
                 iconSpan.className = 'text-rose-300 group-hover:text-rose-500 transition-colors text-lg ml-2';
                 iconSpan.textContent = '♡';
@@ -741,7 +750,7 @@
             } else {
                 // НЕПРАВИЛЬНА ВІДПОВІДЬ: тремтить і видаляється
                 buttonEl.classList.add('wrong-answer-anim');
-
+                
                 // Показуємо милу підказку
                 hintBoxEl.textContent = questionObj.wrongHint || "Не зовсім! Спробуй інший варіант 😉";
                 hintBoxEl.classList.remove('hidden');
