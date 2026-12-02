@@ -26,15 +26,15 @@
             font-family: 'Caveat', cursive;
         }
 
-        /* Стилі для п'ятнашок 3x3 */
+        /* Стилі для п'ятнашок 3x3 (горизонтальний формат 800x533) */
         .puzzle-board {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             grid-template-rows: repeat(3, 1fr);
             gap: 5px;
-            aspect-ratio: 1 / 1;
+            aspect-ratio: 800 / 533;
             width: 100%;
-            max-width: 310px;
+            max-width: 380px;
             margin: 0 auto;
             background: rgba(255, 228, 230, 0.85);
             padding: 6px;
@@ -84,7 +84,6 @@
         .puzzle-last-piece {
             animation: fadeInLastPiece 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-
         @keyframes fadeInLastPiece {
             0% { opacity: 0; transform: scale(0.8); }
             100% { opacity: 1; transform: scale(1); }
