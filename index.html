@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Опача, ета сюрпрізік ❤️</title>
+    <!-- Підключення Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Підключення романтичних шрифтів з підтримкою кирилиці -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Базові стилі та шрифти */
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #fff0f3 0%, #ffe3e8 45%, #ffd6e0 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #4a1c28;
+            touch-action: manipulation;
+        }
+
+        .font-handwriting {
+            font-family: 'Caveat', cursive;
+        }
+
+        /* Стилі для п'ятнашок 3x3 */
+        .puzzle-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 5px;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 310px;
+            margin: 0 auto;
+            background: rgba(255, 228, 230, 0.85);
+            padding: 6px;
+            border-radius: 18px;
+            border: 2px solid rgba(251, 113, 133, 0.35);
+            box-shadow: inset 0 2px 10px rgba(225, 29, 72, 0.08), 0 12px 28px rgba(225, 29, 72, 0.12);
+            transition: gap 0.5s ease, padding 0.5s ease;
+        }
+
+        .puzzle-board.solved-board {
+            gap: 0px;
+            padding: 0px;
+            overflow: hidden;
+            border-color: #fb7185;
+            box-shadow: 0 16px 36px rgba(225, 29, 72, 0.25);
+        }
+
+        .puzzle-tile {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 11px;
+            background-size: 300% 300%;
+            background-repeat: no-repeat;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-shadow: 0 3px 8px rgba(74, 28, 40, 0.16);
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.5s ease, box-shadow 0.3s ease;
+        }
+
+        .puzzle-board.solved-board .puzzle-tile {
+            border-radius: 0px;
+            box-shadow: none;
+        }
+
+        .puzzle-tile:active:not(.puzzle-empty) {
+            transform: scale(0.95);
+        }
+
+        .puzzle-empty {
+            background: rgba(255, 255, 255, 0.35) !important;
+            box-shadow: inset 0 2px 6px rgba(225, 29, 72, 0.08);
+            cursor: default;
+        }
+
+        .puzzle-last-piece {
+            animation: fadeInLastPiece 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes fadeInLastPiece {
+            0% { opacity: 0; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .tile-badge {
+            position: absolute;
+            top: 5px;
+            left: 6px;
+            background: rgba(255, 255, 255, 0.82);
+            color: #9f1239;
+            font-size: 11px;
+            font-weight: 700;
+            width: 19px;
+            height: 19px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+            transition: opacity 0.3s ease;
+        }
+
+        .puzzle-board.solved-board .tile-badge,
+        .hide-numbers .tile-badge {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Ефект матового скла для головної картки */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 50px rgba(225, 29, 72, 0.12), 0 4px 15px rgba(255, 182, 193, 0.25);
+        }
+
+        /* Анімація тремтіння та зникнення неправильної відповіді */
+        @keyframes shakeAndVanish {
+            0% { transform: translateX(0) scale(1); opacity: 1; }
+            15% { transform: translateX(-8px) rotate(-1deg); background-color: #ffe4e6; border-color: #fb7185; }
+            30% { transform: translateX(8px) rotate(1deg); }
+            45% { transform: translateX(-6px); }
+            60% { transform: translateX(6px); opacity: 0.8; }
+            100% { transform: scale(0.75); opacity: 0; }
+        }
+
+        .wrong-answer-anim {
+            animation: shakeAndVanish 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+            pointer-events: none;
+        }
+
+        /* Анімація успішної відповіді */
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+
+        .correct-answer-anim {
+            animation: correctPulse 0.45s ease-out forwards;
+            background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%) !important;
+            color: white !important;
+            border-color: #e11d48 !important;
+            box-shadow: 0 10px 25px rgba(225, 29, 72, 0.35);
+        }
+
+        /* Ефект вильоту фінального фото (стиль Polaroid) */
+        @keyframes photoFlyIn {
+            0% {
+                opacity: 0;
+                transform: translateY(90px) scale(0.45) rotate(-14deg);
+            }
+            65% {
+                opacity: 1;
+                transform: translateY(-10px) scale(1.04) rotate(3deg);
+            }
+            85% {
+                transform: translateY(4px) scale(0.99) rotate(-2deg);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1) rotate(-1.5deg);
+            }
+        }
+
+        .polaroid-frame {
+            background: #ffffff;
+            padding: 12px 12px 36px 12px;
+            border-radius: 16px;
+            box-shadow: 0 22px 45px rgba(159, 18, 57, 0.22), 0 6px 16px rgba(0, 0, 0, 0.06);
+            opacity: 0;
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        .polaroid-animate {
+            animation: photoFlyIn 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .polaroid-frame:hover {
+            transform: scale(1.03) rotate(0deg) !important;
+            box-shadow: 0 28px 55px rgba(159, 18, 57, 0.28);
+        }
+
+        /* Плавна поява фінального тексту з затримкою */
+        @keyframes fadeUpIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stagger-1 {
+            opacity: 0;
+            animation: fadeUpIn 0.7s ease-out 0.55s forwards;
+        }
+
+        .stagger-2 {
+            opacity: 0;
+            animation: fadeUpIn 0.7s ease-out 0.85s forwards;
+        }
+
+        .stagger-3 {
+            opacity: 0;
+            animation: fadeUpIn 0.7s ease-out 1.15s forwards;
+        }
+
+        /* Фонові літаючі сердечка */
+        .bg-heart {
+            position: fixed;
+            bottom: -40px;
+            pointer-events: none;
+            z-index: 0;
+            animation: floatUp linear infinite;
+            opacity: 0.45;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) rotate(0deg) scale(0.8);
+                opacity: 0;
+            }
+            15% {
+                opacity: 0.5;
+            }
+            85% {
+                opacity: 0.45;
+            }
+            100% {
+                transform: translateY(-110vh) rotate(360deg) scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        /* Конфетті-сердечка при перемозі */
+        .burst-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 50;
+            font-size: 22px;
+            animation: burstOut 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes burstOut {
+            0% {
+                transform: translate(0, 0) scale(0.4) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(1.2) rotate(var(--rot));
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6 relative">
+
+    <!-- Контейнер для фонових сердечок -->
+    <div id="floating-hearts-bg" aria-hidden="true"></div>
+
+    <!-- Головна картка квесту -->
+    <main class="glass-card w-full max-w-md rounded-3xl p-6 sm:p-8 relative z-10 transition-all duration-500">
+
+        <!-- ЕКРАН 1: П'ЯТНАШКИ 3x3 -->
+        <section id="puzzle-screen" class="text-center space-y-5">
+            <div class="space-y-1.5">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100/80 text-rose-600 text-xs font-semibold tracking-wide">
+                    <span id="secret-heart" class="cursor-pointer select-none" title="Клікни 5 разів, якщо застрягла">🧩</span>
+                    <span>Етап 1 із 2 • Міні-пазл</span>
+                </div>
+                <h1 id="puzzle-title" class="font-handwriting text-4xl sm:text-5xl font-bold text-rose-600 leading-tight"></h1>
+                <p id="puzzle-subtitle" class="text-xs sm:text-sm text-rose-900/80 leading-relaxed px-2"></p>
+            </div>
+
+            <!-- Сітка 3x3 -->
+            <div class="py-1">
+                <div id="puzzle-board" class="puzzle-board" aria-label="Пазл п'ятнашки 3 на 3"></div>
+            </div>
+
+            <!-- Панель керування пазлом -->
+            <div id="puzzle-controls" class="flex items-center justify-center gap-2.5 pt-1">
+                <button id="shuffle-btn" type="button" class="py-2.5 px-4 rounded-xl bg-white/90 hover:bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-xs sm:text-sm shadow-sm transition active:scale-95 cursor-pointer">
+                    🔀 Перемішати
+                </button>
+                <button id="toggle-numbers-btn" type="button" class="py-2.5 px-4 rounded-xl bg-white/90 hover:bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-xs sm:text-sm shadow-sm transition active:scale-95 cursor-pointer">
+                    🔢 Підказка цифр
+                </button>
+            </div>
+
+            <!-- Кнопка переходу до тесту (з'являється після складання пазла) -->
+            <div id="puzzle-solved-area" class="hidden space-y-3 pt-1">
+                <p class="text-sm font-semibold text-rose-600 animate-pulse">Чудово! Пазл складено ✨</p>
+                <button id="to-quiz-btn" type="button" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-semibold text-base sm:text-lg shadow-lg shadow-rose-500/30 transform transition active:scale-95 cursor-pointer">
+                </button>
+            </div>
+        </section>
+
+        <!-- ЕКРАН 2: КВЕСТ-ПИТАННЯ -->
+        <section id="quiz-screen" class="hidden space-y-6">
+            <!-- Прогрес бар -->
+            <div class="space-y-2">
+                <div class="flex justify-between items-center text-xs font-semibold uppercase tracking-wider text-rose-500">
+                    <span id="progress-label">Питання 1 з 4</span>
+                    <span id="progress-hearts" class="text-sm tracking-widest">🤍🤍🤍🤍</span>
+                </div>
+                <div class="w-full h-2 bg-rose-100 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-rose-400 to-rose-600 rounded-full transition-all duration-500" style="width: 25%"></div>
+                </div>
+            </div>
+
+            <!-- Текст питання -->
+            <div class="pt-1">
+                <h2 id="question-text" class="text-xl sm:text-2xl font-bold text-rose-950 leading-snug"></h2>
+            </div>
+
+            <!-- Підказка при неправильній відповіді -->
+            <div id="hint-box" class="hidden rounded-2xl bg-rose-100/90 border border-rose-200 px-4 py-2.5 text-center text-sm font-medium text-rose-700 transition-all">
+            </div>
+
+            <!-- Варіанти відповідей -->
+            <div id="options-container" class="space-y-3 pt-1">
+                <!-- Кнопки генеруються через JS -->
+            </div>
+        </section>
+
+        <!-- ЕКРАН 3: ФІНАЛЬНИЙ СЮРПРИЗ -->
+        <section id="final-screen" class="hidden text-center space-y-6">
+            <!-- Рамка з фотографією -->
+            <div class="pt-2 flex justify-center">
+                <div id="polaroid-card" class="polaroid-frame w-full max-w-[280px] sm:max-w-[310px]">
+                    <div class="relative aspect-square w-full overflow-hidden rounded-xl bg-rose-50">
+                        <img id="final-photo" src="" alt="Наше особливе фото" class="w-full h-full object-cover" />
+                    </div>
+                    <p id="photo-caption" class="font-handwriting text-2xl text-rose-600 mt-3 -mb-4">Назавжди разом ❤️</p>
+                </div>
+            </div>
+
+            <!-- Текстове привітання -->
+            <div class="space-y-3 pt-1">
+                <h2 id="final-title" class="font-handwriting text-4xl sm:text-5xl font-bold text-rose-600 stagger-1"></h2>
+                <p id="final-message" class="text-sm sm:text-base text-rose-950/90 leading-relaxed whitespace-pre-line stagger-2"></p>
+            </div>
+
+            <!-- Інтерактивна фінальна кнопка -->
+            <div class="pt-2 stagger-3">
+                <button id="love-btn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-semibold shadow-lg shadow-rose-500/30 transform transition active:scale-95 cursor-pointer flex items-center justify-center gap-2">
+                    <span id="final-btn-text">Обіймаю міцно! 💖</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * =========================================================================
+         * ✏️ НАЛАШТУВАННЯ ВАЛЕНТИНКИ (РЕДАГУЙТЕ ТІЛЬКИ ЦЕЙ БЛОК)
+         * =========================================================================
+         */
+        const VALENTINE_CONFIG = {
+            // 1. Налаштування п'ятнашок 3x3 (перший екран)
+            // Встав сюди пряме посилання на фото для пазла або назву файлу поруч з HTML (наприклад, "puzzle.jpg")
+            puzzlePhoto: "6482e1f60473bb5ae742aa3d1efb62fb.jpg",
+            puzzleTitle: "Я посажу тебя на подоконник...",
+            puzzleSubtitle: "Нажимай на плиточки и собери пазлик (пятнашки)❤️",
+            toQuizButtonText: "Оп-оп-оп, го дальше бурмалдеть (далі буде державною)💌",
+
+            // 2. Список із 4 питань
+            // УВАГА: correctIndex рахується з НУЛЯ! (0 — перший варіант, 1 — другий, 2 — третій, 3 — четвертий)
+            questions: [
+                {
+                    question: "Де ми з тобою вперше зустрілися? 🌸",
+                    options: [
+                        "У падікє курили шмаль",
+                        "У кінотеатрі, дивились разом бекрумс ",
+                        "Під мостиком, де потяги чух-чух",
+                        "За гаражами в 5 класє"
+                    ],
+                    correctIndex: 2, // <-- Зміни на номер правильної відповіді (0, 1, 2 або 3)
+                    wrongHint: "Ой, нє. Вспомні, давай-давай 😉"
+                },
+                {
+                    question: "Шо ми любим разом пить і кушать?",
+                    options: [
+                        "Кока кола і лавашик",
+                        "Нон стопчік джангл і чіпсіки лейс з крабом",
+                        "Суші-сет і півасік",
+                        "Все це вмєстє, ми ж не за ЗНО"
+                    ],
+                    correctIndex: 3,
+                    wrongHint: "Хороший вибор, но треба больше жирності 💕"
+                },
+                {
+                    question: "Що я найбільше люблю в тобі? ✨",
+                    options: [
+                        "Твою щиру усмішку",
+                        "Твоє почуття гумору",
+                        "Усе з ног до макушки. От ногтєй до волос. От улибки до злості. ВСЬО НАХ",
+                        "Твою турботу та ніжність"
+                    ],
+                    correctIndex: 2,
+                    wrongHint: "обурмалдіть❤️"
+                },
+                {
+                    question: "За що я тебе люблю?",
+                    options: [
+                        "За ахуєнний секс. Ізгіби тєла. Пошлость❤️",
+                        "За твою мімішность, нєжность, доброту💖",
+                        "За твій моцний характєр, стальниє яйца, непробиваємость",
+                        "За все до цього і 999+ пунктов ще"
+                    ],
+                    correctIndex: 1,
+                    wrongHint: "Ну ти канєшна права, але це тільки частинка всього. Думай ширє"
+                }
+            ],
+
+            // 3. Фінальний сюрприз (після проходження всіх 4 питань)
+            // Встав пряме посилання на ваше фото або назву файлу поруч з HTML (наприклад, "our_photo.jpg")
+            finalPhoto: "photo_2026-10-25_03-37-28.jpg",
+            photoCaption: "До місяця і назад🌙❤️",
+            finalTitle: "Я тебе люблю душею, тілом та серцем",
+            finalMessage: "«Я люблю тебе» звучить так банально,
+Так коротко, мило і сухо водночас.
+Хоч 1000 слів ти додай та не зможеш,
+Заповнити сутність кохання за раз.
+На це треба дні. На це треба ночі.
+Хтиві, теплі, холодні, сумні.
+І десь поміж безмежжя, поглянувши в очі,
+Лиш тільки тоді тіні стануть ясні.
+
+Чому полюбив тебе? Досі не знаю.
+Напевно річ в діаманті твоєї душі.
+Коли покохав? Я не памʼятаю.
+Це був блискавки вдар у мої очі ясні.
+Я люблю твою душу. Люблю твоє тіло.
+Люблю твоє серце-чашу добра.
+Тож памʼятай, які б бурі не дули.
+Я кохав, кохаю і буду кохать",
+            finalButtonText: "Цьом-цьом-цьом! 💖",
+            finalButtonClickedText: "Дурак!Дурак!Дурак! 🥰✨"
+        };
+
+        // Стан гри
+        let puzzleState = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 8 — порожня клітинка
+        let isPuzzleSolved = false;
+        let showTileNumbers = true;
+        let secretTapCount = 0;
+        let currentQuestionIndex = 0;
+        let isTransitioning = false;
+
+        // Елементи DOM
+        const puzzleScreen = document.getElementById('puzzle-screen');
+        const puzzleTitleEl = document.getElementById('puzzle-title');
+        const puzzleSubtitleEl = document.getElementById('puzzle-subtitle');
+        const puzzleBoardEl = document.getElementById('puzzle-board');
+        const puzzleControlsEl = document.getElementById('puzzle-controls');
+        const puzzleSolvedAreaEl = document.getElementById('puzzle-solved-area');
+        const shuffleBtn = document.getElementById('shuffle-btn');
+        const toggleNumbersBtn = document.getElementById('toggle-numbers-btn');
+        const toQuizBtn = document.getElementById('to-quiz-btn');
+        const secretHeartEl = document.getElementById('secret-heart');
+
+        const quizScreen = document.getElementById('quiz-screen');
+        const finalScreen = document.getElementById('final-screen');
+
+        const progressLabelEl = document.getElementById('progress-label');
+        const progressHeartsEl = document.getElementById('progress-hearts');
+        const progressBarEl = document.getElementById('progress-bar');
+        const questionTextEl = document.getElementById('question-text');
+        const hintBoxEl = document.getElementById('hint-box');
+        const optionsContainerEl = document.getElementById('options-container');
+
+        const polaroidCardEl = document.getElementById('polaroid-card');
+        const finalPhotoEl = document.getElementById('final-photo');
+        const photoCaptionEl = document.getElementById('photo-caption');
+        const finalTitleEl = document.getElementById('final-title');
+        const finalMessageEl = document.getElementById('final-message');
+        const loveBtn = document.getElementById('love-btn');
+        const finalBtnTextEl = document.getElementById('final-btn-text');
+
+        // Ініціалізація контенту з конфігу
+        function initApp() {
+            puzzleTitleEl.textContent = VALENTINE_CONFIG.puzzleTitle;
+            puzzleSubtitleEl.textContent = VALENTINE_CONFIG.puzzleSubtitle;
+            toQuizBtn.textContent = VALENTINE_CONFIG.toQuizButtonText;
+
+            finalPhotoEl.src = VALENTINE_CONFIG.finalPhoto;
+            // Запасне зображення, якщо посилання не завантажиться
+            finalPhotoEl.onerror = function() {
+                this.onerror = null;
+                this.src = "https://placehold.co/600x600/ffe4e6/e11d48?text=Наше+Фото+❤️";
+            };
+            photoCaptionEl.textContent = VALENTINE_CONFIG.photoCaption;
+            finalTitleEl.textContent = VALENTINE_CONFIG.finalTitle;
+            finalMessageEl.textContent = VALENTINE_CONFIG.finalMessage;
+            finalBtnTextEl.textContent = VALENTINE_CONFIG.finalButtonText;
+
+            initPuzzle();
+            createFloatingHearts();
+        }
+
+        // =========================================================================
+        // ЛОГІКА П'ЯТНАШОК 3x3
+        // =========================================================================
+        function initPuzzle() {
+            // Перевіряємо чи завантажується фото для пазла; якщо ні — підставляємо запасне
+            const imgProbe = new Image();
+            imgProbe.onerror = () => {
+                VALENTINE_CONFIG.puzzlePhoto = "https://placehold.co/600x600/ffe4e6/e11d48?text=Наше+Фото+❤️";
+                renderPuzzleBoard();
+            };
+            imgProbe.src = VALENTINE_CONFIG.puzzlePhoto;
+
+            shufflePuzzle();
+        }
+
+        function shufflePuzzle() {
+            isPuzzleSolved = false;
+            puzzleBoardEl.classList.remove('solved-board');
+            puzzleControlsEl.classList.remove('hidden');
+            puzzleSolvedAreaEl.classList.add('hidden');
+
+            // Починаємо зі складеного стану і робимо 55 випадкових валідних ходів,
+            // щоб пазл гарантовано мав розв'язок
+            puzzleState = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+            let lastEmptyIdx = -1;
+
+            for (let step = 0; step < 55; step++) {
+                const emptyIdx = puzzleState.indexOf(8);
+                const neighbors = getAdjacentIndices(emptyIdx).filter(idx => idx !== lastEmptyIdx);
+                const randomNeighbor = neighbors[Math.floor(Math.random() * neighbors.length)];
+
+                [puzzleState[emptyIdx], puzzleState[randomNeighbor]] = [puzzleState[randomNeighbor], puzzleState[emptyIdx]];
+                lastEmptyIdx = emptyIdx;
+            }
+
+            // На випадок, якщо випадково повернулися у вихідний стан
+            if (checkPuzzleSolved()) {
+                [puzzleState[7], puzzleState[8]] = [puzzleState[8], puzzleState[7]];
+            }
+
+            renderPuzzleBoard();
+        }
+
+        function getAdjacentIndices(index) {
+            const row = Math.floor(index / 3);
+            const col = index % 3;
+            const adj = [];
+            if (row > 0) adj.push(index - 3);
+            if (row < 2) adj.push(index + 3);
+            if (col > 0) adj.push(index - 1);
+            if (col < 2) adj.push(index + 1);
+            return adj;
+        }
+
+        function renderPuzzleBoard(justSolved = false) {
+            puzzleBoardEl.innerHTML = '';
+
+            puzzleState.forEach((pieceValue, boardPosition) => {
+                const tile = document.createElement('div');
+                const isEmptySlot = pieceValue === 8 && !isPuzzleSolved;
+
+                tile.className = 'puzzle-tile' + (isEmptySlot ? ' puzzle-empty' : '');
+
+                if (!isEmptySlot) {
+                    const origRow = Math.floor(pieceValue / 3);
+                    const origCol = pieceValue % 3;
+                    tile.style.backgroundImage = `url("${VALENTINE_CONFIG.puzzlePhoto}")`;
+                    tile.style.backgroundPosition = `${origCol * 50}% ${origRow * 50}%`;
+
+                    if (pieceValue === 8 && justSolved) {
+                        tile.classList.add('puzzle-last-piece');
+                    }
+
+                    const badge = document.createElement('span');
+                    badge.className = 'tile-badge';
+                    badge.textContent = pieceValue + 1;
+                    tile.appendChild(badge);
+                }
+
+                tile.addEventListener('click', () => handleTileTap(boardPosition));
+                puzzleBoardEl.appendChild(tile);
+            });
+        }
+
+        function handleTileTap(tappedPos) {
+            if (isPuzzleSolved) return;
+
+            const emptyPos = puzzleState.indexOf(8);
+            const adjacentToEmpty = getAdjacentIndices(emptyPos);
+
+            if (adjacentToEmpty.includes(tappedPos)) {
+                [puzzleState[emptyPos], puzzleState[tappedPos]] = [puzzleState[tappedPos], puzzleState[emptyPos]];
+
+                if (checkPuzzleSolved()) {
+                    completePuzzle();
+                } else {
+                    renderPuzzleBoard(false);
+                }
+            }
+        }
+
+        function checkPuzzleSolved() {
+            for (let i = 0; i < 9; i++) {
+                if (puzzleState[i] !== i) return false;
+            }
+            return true;
+        }
+
+        function completePuzzle() {
+            isPuzzleSolved = true;
+            puzzleBoardEl.classList.add('solved-board');
+            puzzleControlsEl.classList.add('hidden');
+            puzzleSolvedAreaEl.classList.remove('hidden');
+            renderPuzzleBoard(true);
+
+            const rect = puzzleBoardEl.getBoundingClientRect();
+            spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 24);
+        }
+
+        shuffleBtn.addEventListener('click', shufflePuzzle);
+
+        toggleNumbersBtn.addEventListener('click', () => {
+            showTileNumbers = !showTileNumbers;
+            puzzleBoardEl.classList.toggle('hide-numbers', !showTileNumbers);
+            toggleNumbersBtn.textContent = showTileNumbers ? '🔢 Сховати цифри' : '🔢 Підказка цифр';
+        });
+
+        // Секретний авто-розв'язок при 5 натисканнях на іконку пазла зверху (на випадок, якщо комусь складно скласти)
+        secretHeartEl.addEventListener('click', () => {
+            if (isPuzzleSolved) return;
+            secretTapCount++;
+            if (secretTapCount >= 5) {
+                puzzleState = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+                completePuzzle();
+            }
+        });
+
+        // Перехід від пазла до 4 питань тесту
+        toQuizBtn.addEventListener('click', () => {
+            puzzleScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            renderQuestion(0);
+        });
+
+        // Створення плаваючих сердечок на фоні
+        function createFloatingHearts() {
+            const container = document.getElementById('floating-hearts-bg');
+            const emojis = ['❤️', '💖', '💕', '🌸', '✨'];
+            const count = 16;
+
+            for (let i = 0; i < count; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'bg-heart';
+                heart.textContent = emojis[i % emojis.length];
+                heart.style.left = `${Math.random() * 100}vw`;
+                heart.style.fontSize = `${14 + Math.random() * 18}px`;
+                heart.style.animationDuration = `${8 + Math.random() * 10}s`;
+                heart.style.animationDelay = `${Math.random() * 8}s`;
+                container.appendChild(heart);
+            }
+        }
+
+        // Відображення поточного питання
+        function renderQuestion(index) {
+            isTransitioning = false;
+            const total = VALENTINE_CONFIG.questions.length;
+            const currentQ = VALENTINE_CONFIG.questions[index];
+
+            // Оновлення прогресу
+            progressLabelEl.textContent = `Питання ${index + 1} з ${total}`;
+            const filledHearts = '❤️'.repeat(index);
+            const emptyHearts = '🤍'.repeat(total - index);
+            progressHeartsEl.textContent = filledHearts + emptyHearts;
+            progressBarEl.style.width = `${((index + 1) / total) * 100}%`;
+
+            // Ховаємо попередню підказку
+            hintBoxEl.classList.add('hidden');
+            hintBoxEl.textContent = '';
+
+            // Текст питання
+            questionTextEl.textContent = currentQ.question;
+
+            // Очищення та рендер кнопок відповідей
+            optionsContainerEl.innerHTML = '';
+            currentQ.options.forEach((optionText, optionIdx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left p-4 rounded-2xl bg-white/90 hover:bg-rose-50 border-2 border-rose-100 hover:border-rose-300 text-rose-950 font-medium text-sm sm:text-base shadow-sm transition-all duration-200 cursor-pointer flex items-center justify-between group';
+
+                const textSpan = document.createElement('span');
+                textSpan.textContent = optionText;
+
+                const iconSpan = document.createElement('span');
+                iconSpan.className = 'text-rose-300 group-hover:text-rose-500 transition-colors text-lg ml-2';
+                iconSpan.textContent = '♡';
+
+                btn.appendChild(textSpan);
+                btn.appendChild(iconSpan);
+
+                btn.addEventListener('click', () => handleAnswerClick(btn, optionIdx, currentQ));
+                optionsContainerEl.appendChild(btn);
+            });
+        }
+
+        // Обробка вибору відповіді
+        function handleAnswerClick(buttonEl, selectedIndex, questionObj) {
+            if (isTransitioning) return;
+
+            if (selectedIndex === questionObj.correctIndex) {
+                // ПРАВИЛЬНА ВІДПОВІДЬ
+                isTransitioning = true;
+                hintBoxEl.classList.add('hidden');
+                buttonEl.classList.add('correct-answer-anim');
+                buttonEl.querySelector('span:last-child').textContent = '❤️';
+
+                // Міні-салют сердечками з місця кліку
+                const rect = buttonEl.getBoundingClientRect();
+                spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 12);
+
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    if (currentQuestionIndex < VALENTINE_CONFIG.questions.length) {
+                        renderQuestion(currentQuestionIndex);
+                    } else {
+                        showFinalScreen();
+                    }
+                }, 750);
+
+            } else {
+                // НЕПРАВИЛЬНА ВІДПОВІДЬ: тремтить і видаляється
+                buttonEl.classList.add('wrong-answer-anim');
+
+                // Показуємо милу підказку
+                hintBoxEl.textContent = questionObj.wrongHint || "Не зовсім! Спробуй інший варіант 😉";
+                hintBoxEl.classList.remove('hidden');
+
+                // Після завершення анімації повністю прибираємо кнопку зі списку
+                setTimeout(() => {
+                    buttonEl.remove();
+                }, 530);
+            }
+        }
+
+        // Показ фінального екрану з анімованим фото
+        function showFinalScreen() {
+            quizScreen.classList.add('hidden');
+            finalScreen.classList.remove('hidden');
+
+            // Запускаємо анімацію вильоту фото
+            requestAnimationFrame(() => {
+                polaroidCardEl.classList.add('polaroid-animate');
+            });
+
+            // Великий святковий салют сердечками по центру екрана
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            spawnHeartBurst(centerX, centerY, 32);
+            setTimeout(() => spawnHeartBurst(centerX - 60, centerY - 40, 18), 300);
+            setTimeout(() => spawnHeartBurst(centerX + 60, centerY - 40, 18), 500);
+        }
+
+        // Реакція на фінальну кнопку
+        loveBtn.addEventListener('click', (e) => {
+            finalBtnTextEl.textContent = VALENTINE_CONFIG.finalButtonClickedText;
+            loveBtn.classList.add('scale-105');
+            setTimeout(() => loveBtn.classList.remove('scale-105'), 250);
+
+            const rect = loveBtn.getBoundingClientRect();
+            spawnHeartBurst(rect.left + rect.width / 2, rect.top, 28);
+        });
+
+        // Генератор конфетті з сердечок
+        function spawnHeartBurst(x, y, count) {
+            const particles = ['❤️', '💖', '💕', '💘', '✨', '🌹'];
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'burst-particle';
+                el.textContent = particles[Math.floor(Math.random() * particles.length)];
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = 70 + Math.random() * 170;
+                const tx = Math.cos(angle) * velocity;
+                const ty = Math.sin(angle) * velocity - 40;
+                const rot = (Math.random() - 0.5) * 360;
+
+                el.style.setProperty('--tx', `${tx}px`);
+                el.style.setProperty('--ty', `${ty}px`);
+                el.style.setProperty('--rot', `${rot}deg`);
+
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 1450);
+            }
+        }
+
+        // Старт при завантаженні сторінки
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
